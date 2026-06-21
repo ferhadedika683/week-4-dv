@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Week 4 Study Guide — D3.js Deep Dive & The Living Chart</title>
+<style>
+:root{
+  --ink:#0c0e14;--page:#f4f2ed;--card:#ffffff;
+  --a:#2a52c9;--b:#d4522a;--c:#1f9e6e;--d:#9b3fb5;--y:#c8960a;
+  --muted:#6b7280;--border:#e0dbd2;
+  --mono:'Courier New',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--page);color:var(--ink);line-height:1.7;font-size:15px;}
+
+/* NAV */
+#nav{position:sticky;top:0;z-index:99;background:var(--ink);color:#fff;display:flex;align-items:center;gap:14px;padding:9px 20px;flex-wrap:wrap;}
+#nav .logo{font-size:1rem;font-weight:700;color:#f5c842;white-space:nowrap;font-style:italic;}
+#search{flex:1;min-width:160px;padding:6px 12px;border-radius:5px;border:none;background:#1c1f2e;color:#fff;font-size:13px;outline:none;}
+#search::placeholder{color:#777;}
+#nav nav{display:flex;gap:5px;flex-wrap:wrap;}
+#nav nav a{color:#bbb;text-decoration:none;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;border:1px solid #444;white-space:nowrap;transition:all .18s;}
+#nav nav a:hover{background:var(--a);color:#fff;border-color:var(--a);}
+
+/* HERO */
+.hero{background:var(--ink);color:#fff;padding:54px 28px 44px;text-align:center;position:relative;overflow:hidden;}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 110%,#2a52c933,transparent 70%);}
+.hero h1{font-size:clamp(1.9rem,5vw,3.2rem);font-weight:800;position:relative;letter-spacing:-.02em;}
+.hero h1 span{color:#f5c842;}
+.hero p{margin-top:12px;color:#aaa;font-size:.95rem;max-width:520px;margin-inline:auto;position:relative;}
+.badges{margin-top:18px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;position:relative;}
+.badge{background:#1a1d2b;border:1px solid #333;border-radius:20px;padding:3px 13px;font-size:11px;color:#bbb;}
+.badge.a{border-color:var(--a);color:#7a9aff;}
+.badge.b{border-color:var(--c);color:#5dd4a2;}
+
+/* LAYOUT */
+.wrap{max-width:880px;margin:0 auto;padding:28px 18px 80px;}
+section{margin-bottom:52px;}
+.sec-label{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--a);margin-bottom:5px;}
+h2.sec{font-size:1.7rem;font-weight:800;margin-bottom:18px;padding-bottom:9px;border-bottom:2px solid var(--border);}
+h3.sub{font-size:1rem;font-weight:700;margin:22px 0 9px;color:var(--a);}
+p{margin-bottom:9px;}
+
+/* CARDS */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:14px;}
+.card{background:var(--card);border-radius:10px;border:1px solid var(--border);padding:17px 20px;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+.card.al{border-left:4px solid var(--a);}
+.card.bl{border-left:4px solid var(--b);}
+.card.cl{border-left:4px solid var(--c);}
+.card.dl{border-left:4px solid var(--d);}
+.card.yl{border-left:4px solid var(--y);}
+.card h4{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-bottom:7px;}
+.card h4.a{color:var(--a);}.card h4.b{color:var(--b);}.card h4.c{color:var(--c);}.card h4.d{color:var(--d);}.card h4.y{color:var(--y);}
+
+/* HIGHLIGHTS */
+.hl{border-radius:9px;padding:14px 18px;margin:13px 0;font-size:.9rem;}
+.hl.blue{background:#eef1ff;border:1px solid #c5cff5;color:#1a2f90;}
+.hl.green{background:#edfaf3;border:1px solid #aee5cc;color:#145e38;}
+.hl.red{background:#fff1ee;border:1px solid #f5c4b8;color:#7a1a0a;}
+.hl.yellow{background:#fffbe6;border:1px solid #edd980;color:#6a4e00;}
+.hl.purple{background:#fdf0fb;border:1px solid #e0b5da;color:#5e1a58;}
+.hl strong{display:block;margin-bottom:3px;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;}
+
+/* CODE */
+pre{background:#0f111a;color:#e0e4f2;border-radius:9px;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.6;margin:12px 0;}
+code{font-family:var(--mono);background:#ede9e0;padding:1px 5px;border-radius:3px;font-size:.83em;color:#b5320a;}
+pre code{background:none;color:inherit;padding:0;}
+
+/* LISTS */
+ul.check,ul.warn{list-style:none;padding:0;}
+ul.check li,ul.warn li{padding-left:22px;position:relative;margin-bottom:5px;}
+ul.check li::before{content:'✓';position:absolute;left:0;color:var(--c);font-weight:700;}
+ul.warn li::before{content:'⚠';position:absolute;left:0;color:var(--b);}
+ul.nice,ol.nice{padding-left:19px;}
+ul.nice li,ol.nice li{margin-bottom:5px;}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:.88rem;}
+th{background:var(--ink);color:#fff;padding:9px 13px;text-align:left;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;}
+td{padding:9px 13px;border-bottom:1px solid var(--border);}
+tr:nth-child(even) td{background:#f9f8f4;}
+
+/* COLLAPSIBLE */
+details{border:1px solid var(--border);border-radius:9px;margin-bottom:9px;background:var(--card);}
+summary{padding:13px 17px;font-weight:600;cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;font-size:.92rem;}
+summary::-webkit-details-marker{display:none;}
+summary::after{content:'+';font-size:1.1rem;color:var(--a);}
+details[open] summary::after{content:'−';}
+details>*:not(summary){padding:0 17px 15px;}
+
+/* FLOW */
+.flow{display:flex;flex-wrap:wrap;gap:0;align-items:center;margin:12px 0;}
+.fstep{background:var(--a);color:#fff;border-radius:7px;padding:9px 14px;font-size:.78rem;font-weight:700;text-align:center;min-width:100px;}
+.fstep.g{background:var(--c);}.fstep.r{background:var(--b);}.fstep.y{background:var(--y);}
+.farrow{color:var(--muted);font-size:1.2rem;padding:0 5px;}
+
+/* FLASHCARDS */
+.fc-wrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;}
+.fc{perspective:700px;height:150px;cursor:pointer;}
+.fc-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .4s cubic-bezier(.4,0,.2,1);}
+.fc.flip .fc-inner{transform:rotateY(180deg);}
+.fc-f,.fc-b{position:absolute;inset:0;backface-visibility:hidden;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center;font-size:.84rem;}
+.fc-f{background:var(--a);color:#fff;font-weight:600;}
+.fc-f .ql{font-size:.65rem;opacity:.7;margin-bottom:7px;text-transform:uppercase;letter-spacing:.1em;}
+.fc-b{background:var(--ink);color:#dde0f0;transform:rotateY(180deg);font-size:.82rem;line-height:1.5;}
+.fc-b .al{font-size:.65rem;color:#f5c842;margin-bottom:7px;text-transform:uppercase;letter-spacing:.1em;}
+
+/* QUIZ */
+.qq{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:15px 18px;margin-bottom:11px;}
+.qq p{font-weight:600;margin-bottom:9px;}
+.qo{display:flex;flex-direction:column;gap:6px;}
+.qo label{display:flex;align-items:flex-start;gap:9px;padding:7px 11px;border-radius:6px;border:1px solid var(--border);cursor:pointer;transition:background .12s;font-size:.88rem;}
+.qo label:hover{background:#f0ede5;}
+.qo input{margin-top:3px;accent-color:var(--a);}
+.qbtn{margin-top:9px;background:var(--a);color:#fff;border:none;border-radius:6px;padding:7px 18px;font-size:.85rem;font-weight:700;cursor:pointer;}
+.qbtn:hover{background:#1e3fa8;}
+.qres{margin-top:7px;font-size:.85rem;font-weight:700;}
+.qres.ok{color:var(--c);}.qres.no{color:var(--b);}
+
+/* CHEAT SHEET */
+.cheat{background:var(--ink);color:#e6e2d6;border-radius:13px;padding:26px 28px;}
+.cheat h3{color:#f5c842;font-size:1.05rem;margin-bottom:13px;padding-bottom:7px;border-bottom:1px solid #2a2d3a;}
+.cheat ul{list-style:none;padding:0;}
+.cheat ul li{padding:4px 0;border-bottom:1px solid #1a1d2b;font-size:.83rem;}
+.cheat ul li::before{content:'→ ';color:var(--a);}
+.cheat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;}
+
+/* FRICTION TABLE */
+.ft{border-radius:10px;overflow:hidden;margin:14px 0;}
+.ft-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;}
+.ft-head{background:var(--ink);color:#fff;}
+.ft-head div{padding:10px 14px;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;}
+.ft-body .ft-row:nth-child(even){background:#f9f8f4;}
+.ft-body .ft-row div{padding:10px 14px;font-size:.85rem;border-bottom:1px solid var(--border);}
+.ft-body .ft-row div:last-child{font-weight:700;color:var(--b);}
+
+/* RECALL */
+.recall{background:#fffbe6;border:1px dashed #e8d060;border-radius:9px;padding:12px 16px;font-size:.86rem;margin:11px 0;}
+.recall strong{color:#6a4e00;}
+
+/* PILL */
+.pill{display:inline-block;background:var(--a);color:#fff;border-radius:20px;padding:1px 11px;font-size:.72rem;font-weight:700;margin-right:5px;}
+.pill.g{background:var(--c);}.pill.r{background:var(--b);}.pill.p{background:var(--d);}
+
+.keyterm{display:inline;background:#eef1ff;color:var(--a);border-radius:3px;padding:1px 5px;font-weight:700;font-size:.88em;}
+.search-hl{background:#ffe08a;border-radius:2px;}
+
+@media(max-width:580px){
+  .cheat-grid{grid-template-columns:1fr;}
+  .flow{flex-direction:column;align-items:flex-start;}
+  .farrow{transform:rotate(90deg);padding:3px 0;}
+  #nav nav{display:none;}
+  .ft-row{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<div id="nav">
+  <div class="logo">Week 4 · D3.js</div>
+  <input id="search" type="text" placeholder="🔍 Search anything…" oninput="doSearch(this.value)">
+  <nav>
+    <a href="#what">What is D3</a>
+    <a href="#features">Features</a>
+    <a href="#webstd">Web Standards</a>
+    <a href="#setup">Setup</a>
+    <a href="#dom">DOM Selection</a>
+    <a href="#living">Living Chart</a>
+    <a href="#friction">Friction→Solution</a>
+    <a href="#flashcards">Flashcards</a>
+    <a href="#quiz">Quiz</a>
+    <a href="#cheat">Cheat Sheet</a>
+  </nav>
+</div>
+
+<div class="hero">
+  <h1>D3.js Deep Dive &amp; <span>The Living Chart</span></h1>
+  <p>TEB3133 / TFB3133 Data Visualization · Week 4 · Complete Study Guide</p>
+  <div class="badges">
+    <span class="badge a">Data-Driven Documents</span>
+    <span class="badge b">Web Standards</span>
+    <span class="badge">DOM Selection</span>
+    <span class="badge">Interactive Charts</span>
+    <span class="badge">AJAX · JSON</span>
+  </div>
+</div>
+
+<div class="wrap" id="searchable">
+
+<!-- ══ 1. WHAT IS D3 ══ -->
+<section id="what">
+  <span class="sec-label">Reading Material — Section 1</span>
+  <h2 class="sec">1. What is D3.js?</h2>
+
+  <div class="hl blue">
+    <strong>🔑 Core Definition</strong>
+    <span class="keyterm">D3.js</span> = <strong>Data-Driven Documents</strong>. A JavaScript library for producing dynamic, interactive, data-driven visualizations in web browsers. Created by <strong>Mike Bostock</strong>. One of the most widely used visualization libraries in modern web development.
+  </div>
+
+  <div class="grid">
+    <div class="card al">
+      <h4 class="a">Main Purpose</h4>
+      <p>Bind data to web page elements and manipulate those elements based on the data. Visualizations auto-update when data changes — no manual redraw needed.</p>
+    </div>
+    <div class="card cl">
+      <h4 class="c">Technologies Used</h4>
+      <ul class="check">
+        <li>HTML</li><li>CSS</li><li>SVG (Scalable Vector Graphics)</li>
+        <li>JavaScript</li><li>DOM (Document Object Model)</li>
+      </ul>
+    </div>
+    <div class="card bl">
+      <h4 class="b">Key Difference vs Other Libraries</h4>
+      <p>Unlike simple chart libraries that give fixed templates, D3.js gives developers <strong>full control</strong> over every element of a visualization.</p>
+    </div>
+  </div>
+
+  <h3 class="sub">1.5 Basic Workflow of D3.js (7 Steps)</h3>
+  <div class="flow">
+    <div class="fstep">① Load data</div><div class="farrow">→</div>
+    <div class="fstep g">② Select elements</div><div class="farrow">→</div>
+    <div class="fstep y">③ Bind data</div><div class="farrow">→</div>
+    <div class="fstep r">④ Create shapes</div><div class="farrow">→</div>
+    <div class="fstep">⑤ Apply styles</div><div class="farrow">→</div>
+    <div class="fstep g">⑥ Add interactivity</div><div class="farrow">→</div>
+    <div class="fstep r">⑦ Update dynamically</div>
+  </div>
+
+  <h3 class="sub">Code Example — Basic D3 Workflow</h3>
+  <pre><code>let data = [10, 20, 30];
+
+d3.select("body")
+  .selectAll("p")
+  .data(data)       // bind data array
+  .enter()          // for each NEW data point…
+  .append("p")      // …create a &lt;p&gt; element
+  .text(d =&gt; d);   // set text = the data value</code></pre>
+  <div class="grid">
+    <div class="card al"><h4 class="a">What .data() does</h4><p>Links the array [10, 20, 30] to the selected elements.</p></div>
+    <div class="card cl"><h4 class="c">What .enter() does</h4><p>Returns placeholder nodes for data that has no matching element yet — allows creation of new elements.</p></div>
+    <div class="card bl"><h4 class="b">What .append() does</h4><p>Creates a new DOM element (here a &lt;p&gt;) for each data point.</p></div>
+  </div>
+
+  <div class="recall">
+    <strong>⚡ Quick Recall</strong><br>
+    D3 = Data-Driven Documents | Creator = Mike Bostock | 5 technologies: HTML, CSS, SVG, JS, DOM<br>
+    Workflow: Load → Select → Bind → Shape → Style → Interact → Update
+  </div>
+
+  <details>
+    <summary>Active Recall Questions — What is D3?</summary>
+    <ol class="nice" style="margin-top:8px;">
+      <li>What does D3 stand for? Who created it?</li>
+      <li>What is the main purpose of D3.js?</li>
+      <li>List the 5 web technologies D3.js uses.</li>
+      <li>What is the difference between D3 and a simple charting library?</li>
+      <li>What are the 7 steps in the basic D3 workflow?</li>
+      <li>What does the <code>.enter()</code> method do?</li>
+    </ol>
+  </details>
+</section>
+
+<!-- ══ 2. FEATURES ══ -->
+<section id="features">
+  <span class="sec-label">Reading Material — Section 1.2–1.4</span>
+  <h2 class="sec">2. Features, Advantages & Applications</h2>
+
+  <h3 class="sub">1.2 Features of D3.js (5 Key Features)</h3>
+  <div class="grid">
+    <div class="card al">
+      <h4 class="a">a) Data Binding</h4>
+      <p>Bind datasets directly to HTML/SVG elements. Data values automatically control:</p>
+      <ul class="check"><li>Positions</li><li>Colors</li><li>Shapes &amp; Sizes</li><li>Animations</li><li>Text content</li></ul>
+      <p style="margin-top:8px;font-size:.85rem;"><em>Example: a larger number → a taller bar in a bar chart.</em></p>
+    </div>
+    <div class="card cl">
+      <h4 class="c">b) Dynamic Visualization</h4>
+      <p>Supports real-time updates. When data changes, visualizations <strong>automatically update</strong> without refreshing the webpage.</p>
+    </div>
+    <div class="card bl">
+      <h4 class="b">c) Interactive Graphics</h4>
+      <p>Users can interact via:</p>
+      <ul class="check"><li>Hover effects</li><li>Tooltips</li><li>Zooming &amp; Panning</li><li>Dragging</li><li>Animations</li></ul>
+    </div>
+    <div class="card dl">
+      <h4 class="d">d) Full Customization</h4>
+      <p>Developers can fully customize every visualization component. Not limited to predefined chart templates.</p>
+    </div>
+    <div class="card yl">
+      <h4 class="y">e) Animation Support</h4>
+      <p>Smooth transition and animation functions. Helps users understand <strong>changes in data over time</strong>.</p>
+    </div>
+  </div>
+
+  <h3 class="sub">1.3 Advantages of D3.js</h3>
+  <table>
+    <tr><th>Advantage</th><th>Explanation</th></tr>
+    <tr><td><strong>Flexible and Powerful</strong></td><td>Complete control over visualization design. Not limited to predefined templates.</td></tr>
+    <tr><td><strong>Browser-Based</strong></td><td>Works in web browsers — share through websites easily.</td></tr>
+    <tr><td><strong>Open Source</strong></td><td>Free to use. No licensing costs.</td></tr>
+    <tr><td><strong>Web Tech Integration</strong></td><td>Integrates naturally with HTML, CSS, JavaScript.</td></tr>
+    <tr><td><strong>Large Community</strong></td><td>Many tutorials, examples, and communities available.</td></tr>
+  </table>
+
+  <h3 class="sub">1.4 Applications of D3.js</h3>
+  <div class="grid">
+    <div class="card al"><h4 class="a">Business Analytics</h4><p>Monitor sales performance, customer behavior, financial trends, market analytics.</p></div>
+    <div class="card cl"><h4 class="c">Scientific Visualization</h4><p>Climate data, medical records, biological networks, engineering simulations.</p></div>
+    <div class="card bl"><h4 class="b">Geographic Mapping</h4><p>Interactive maps and geospatial visualizations.</p></div>
+    <div class="card dl"><h4 class="d">Educational Systems</h4><p>Interactive learning materials and visual explanations.</p></div>
+    <div class="card yl"><h4 class="y">Social Media Analytics</h4><p>User interactions and network relationship visualizations.</p></div>
+  </div>
+
+  <div class="recall">
+    <strong>⚡ Quick Recall — Features</strong><br>
+    5 Features: <strong>D</strong>ata Binding · <strong>D</strong>ynamic Viz · <strong>I</strong>nteractive Graphics · <strong>F</strong>ull Customization · <strong>A</strong>nimation<br>
+    Memory trick: <strong>DD IFA</strong>
+  </div>
+
+  <details>
+    <summary>Common Mistakes — Features</summary>
+    <ul class="warn" style="margin-top:8px;">
+      <li>Saying D3 is a "chart library" — it is a DOM manipulation library; you build charts yourself</li>
+      <li>Confusing "dynamic" (auto-updates with data) and "interactive" (responds to user actions)</li>
+      <li>Forgetting that animation in D3 requires transition functions, not just CSS</li>
+    </ul>
+  </details>
+</section>
+
+<!-- ══ 3. WEB STANDARDS ══ -->
+<section id="webstd">
+  <span class="sec-label">Reading Material — Section 2</span>
+  <h2 class="sec">3. Web Standards in D3.js</h2>
+
+  <div class="hl blue">
+    <strong>Why Web Standards Matter</strong>
+    Web standards are official technologies and guidelines for developing websites. D3.js depends on them heavily because it manipulates webpage elements directly. They ensure: <strong>Cross-browser compatibility · Accessibility · Performance · Maintainability · Scalability</strong>
+  </div>
+
+  <h3 class="sub">2.2 HTML</h3>
+  <div class="card al">
+    <h4 class="a">HyperText Markup Language</h4>
+    <p>Provides the <strong>structure</strong> of a webpage. D3.js can dynamically create, modify, remove, or update HTML elements using JavaScript.</p>
+    <pre><code>&lt;body&gt;
+  &lt;div id="chart"&gt;&lt;/div&gt;   &lt;!-- container for visualization --&gt;
+&lt;/body&gt;</code></pre>
+    <p style="font-size:.85rem;">The <code>&lt;div&gt;</code> acts as a container — D3 selects it and inserts graphical elements inside.</p>
+  </div>
+
+  <h3 class="sub">2.3 CSS</h3>
+  <div class="card cl">
+    <h4 class="c">Cascading Style Sheets</h4>
+    <p>Controls <strong>appearance and styling</strong>. D3 uses CSS for colors, fonts, borders, sizes, backgrounds, layouts. Can also apply CSS styles <strong>dynamically</strong>.</p>
+    <pre><code>.bar { fill: steelblue; }   /* Static CSS class */
+
+d3.select("p").style("color", "red");  /* Dynamic CSS via D3 */</code></pre>
+  </div>
+
+  <h3 class="sub">2.4 SVG</h3>
+  <div class="card bl">
+    <h4 class="b">Scalable Vector Graphics</h4>
+    <p>XML-based graphics format. <strong>Most important technology in D3.js</strong>. Can draw: Lines, Circles, Rectangles, Paths, Text, Charts, Diagrams.</p>
+    <div class="hl yellow" style="margin-top:8px;">
+      <strong>Key Advantage</strong>
+      Unlike raster images (PNG/JPG), SVG graphics remain <strong>sharp at any size</strong>. D3 dynamically generates SVG elements based on data.
+    </div>
+    <pre><code>&lt;svg width="300" height="100"&gt;
+  &lt;circle cx="50" cy="50" r="40"&gt;&lt;/circle&gt;
+&lt;/svg&gt;</code></pre>
+  </div>
+
+  <h3 class="sub">2.5 DOM</h3>
+  <div class="card dl">
+    <h4 class="d">Document Object Model</h4>
+    <p>Represents the structure of a webpage as a <strong>tree of objects</strong>. Every HTML element becomes an object in the DOM. D3.js interacts with the DOM to select, create, modify, remove, and update elements.</p>
+    <pre><code>d3.select("p")   // selects first &lt;p&gt; in the DOM tree</code></pre>
+    <p style="font-size:.85rem; margin-top:6px;"><strong>DOM manipulation is one of the core concepts of D3.js.</strong></p>
+  </div>
+
+  <h3 class="sub">2.6 JavaScript</h3>
+  <div class="card yl">
+    <h4 class="y">JavaScript</h4>
+    <p>D3.js <em>is</em> a JavaScript library — so understanding JS basics is essential. JS provides: Variables, Functions, Arrays, Objects, Loops, Events, Conditions. D3 extends JS capabilities for data visualization.</p>
+    <pre><code>let number = 10;
+console.log(number);</code></pre>
+  </div>
+
+  <h3 class="sub">2.7 Why Web Standards Are Important</h3>
+  <table>
+    <tr><th>Benefit</th><th>Explanation</th></tr>
+    <tr><td>Cross-Browser Compatibility</td><td>Visualizations work consistently across different browsers</td></tr>
+    <tr><td>Accessibility</td><td>Users with disabilities can access visual content more effectively</td></tr>
+    <tr><td>Performance</td><td>Standardized technologies improve rendering efficiency</td></tr>
+    <tr><td>Maintainability</td><td>Developers can maintain and update applications more easily</td></tr>
+    <tr><td>Scalability</td><td>Applications can grow and integrate with other web systems</td></tr>
+  </table>
+
+  <div class="recall">
+    <strong>⚡ Quick Recall — Web Standards</strong><br>
+    HTML (structure) · CSS (style) · SVG (vector images) · DOM (element tree) · JavaScript (logic)<br>
+    SVG advantage: sharp at any size, unlike raster images<br>
+    DOM = tree of objects representing the webpage
+  </div>
+</section>
+
+<!-- ══ 4. SETUP ══ -->
+<section id="setup">
+  <span class="sec-label">Reading Material — Section 3.1–3.4</span>
+  <h2 class="sec">4. D3 Environment Setup</h2>
+
+  <h3 class="sub">3 Methods to Include D3.js</h3>
+  <div class="grid">
+    <div class="card al">
+      <h4 class="a">Method 1 — CDN (Easiest)</h4>
+      <pre><code>&lt;script src="https://d3js.org/d3.v7.min.js"&gt;&lt;/script&gt;</code></pre>
+      <ul class="check" style="margin-top:8px;"><li>Simple setup</li><li>No installation required</li><li>Fast loading</li><li>Suitable for beginners</li></ul>
+    </div>
+    <div class="card cl">
+      <h4 class="c">Method 2 — Local File</h4>
+      <pre><code>&lt;script src="js/d3.min.js"&gt;&lt;/script&gt;</code></pre>
+      <p>Download D3.js → save in project folder → link in HTML. Useful when internet is unavailable.</p>
+    </div>
+    <div class="card bl">
+      <h4 class="b">Method 3 — NPM (Advanced)</h4>
+      <pre><code>npm install d3</code></pre>
+      <p>Uses Node Package Manager. Suitable for modern web development frameworks.</p>
+    </div>
+  </div>
+
+  <h3 class="sub">Complete Hello D3 Page (CDN method)</h3>
+  <pre><code>&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;
+  &lt;title&gt;D3 Example&lt;/title&gt;
+  &lt;script src="https://d3js.org/d3.v7.min.js"&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;script&gt;
+  d3.select("body")
+    .append("h1")
+    .text("Hello D3.js");
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+
+  <div class="recall">
+    <strong>⚡ Quick Recall — Setup Methods</strong><br>
+    CDN → easiest, online | Local → offline use | NPM → advanced/frameworks<br>
+    Always include D3 script BEFORE your own D3 code.
+  </div>
+</section>
+
+<!-- ══ 5. DOM SELECTION ══ -->
+<section id="dom">
+  <span class="sec-label">Reading Material — Section 3.5–3.13</span>
+  <h2 class="sec">5. DOM Selection in D3.js</h2>
+
+  <div class="hl blue">
+    <strong>Core Idea</strong>
+    Before creating visualizations, D3.js must first <strong>select</strong> webpage elements. Selections let you: modify elements, apply styles, insert content, create graphics, bind data.
+    D3 selections work like CSS selectors.
+  </div>
+
+  <h3 class="sub">Selection Methods</h3>
+  <table>
+    <tr><th>Method</th><th>Returns</th><th>Example</th></tr>
+    <tr><td><code>d3.select()</code></td><td>First matching element</td><td><code>d3.select("p")</code></td></tr>
+    <tr><td><code>d3.selectAll()</code></td><td>All matching elements</td><td><code>d3.selectAll("p")</code></td></tr>
+  </table>
+
+  <h3 class="sub">Selector Types</h3>
+  <div class="grid">
+    <div class="card al">
+      <h4 class="a">By Element Tag</h4>
+      <pre><code>d3.select("body")
+d3.selectAll("p")
+d3.selectAll("div")</code></pre>
+    </div>
+    <div class="card cl">
+      <h4 class="c">By ID  (#)</h4>
+      <pre><code>d3.select("#chart")
+// HTML: &lt;div id="chart"&gt;&lt;/div&gt;</code></pre>
+    </div>
+    <div class="card bl">
+      <h4 class="b">By Class  (.)</h4>
+      <pre><code>d3.selectAll(".bar")
+// HTML: &lt;div class="bar"&gt;&lt;/div&gt;</code></pre>
+    </div>
+  </div>
+
+  <h3 class="sub">Key D3 Methods (with code examples)</h3>
+
+  <details open>
+    <summary><span class="pill">3.10</span> Appending New Elements</summary>
+    <pre><code>d3.select("body")
+  .append("p")
+  .text("Welcome to D3.js");
+// Creates a new &lt;p&gt; element inside body</code></pre>
+  </details>
+
+  <details>
+    <summary><span class="pill g">3.11</span> Modifying HTML Content — .html() vs .text()</summary>
+    <pre><code>// .html() → supports HTML formatting
+d3.select("body").append("div").html("&lt;b&gt;Hello World&lt;/b&gt;");
+
+// .text() → plain text only (safer)
+d3.select("div").text("Hello World");</code></pre>
+    <div class="hl yellow" style="margin-top:8px;">
+      <strong>Difference</strong>
+      <code>.html()</code> renders HTML tags. <code>.text()</code> treats content as plain text only.
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="pill r">3.12</span> Applying Styles Dynamically</summary>
+    <pre><code>d3.select("body")
+  .append("div")
+  .style("background-color", "pink")
+  .style("font-size", "24px")
+  .text("Data Visualization");</code></pre>
+  </details>
+
+  <details>
+    <summary><span class="pill p">3.13</span> Method Chaining — The D3 Way</summary>
+    <pre><code>d3.select("body")
+  .append("h2")
+  .style("color", "blue")
+  .text("D3.js Tutorial");
+// Each method returns the selection, enabling chaining</code></pre>
+    <div class="hl green" style="margin-top:8px;">
+      <strong>Why Method Chaining?</strong>
+      Improves readability and reduces code length. Each D3 method returns the current selection so you can keep calling more methods on it.
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="pill g">3.6</span> Styling a Selection — Background Color Example</summary>
+    <pre><code>d3.select("body")
+  .style("background-color", "lightblue");
+// Changes the entire page background</code></pre>
+  </details>
+
+  <details>
+    <summary><span class="pill r">3.7</span> SelectAll + Style — Change All Paragraphs</summary>
+    <pre><code>d3.selectAll("p")
+  .style("color", "green");
+// Changes ALL &lt;p&gt; elements to green text</code></pre>
+  </details>
+
+  <h3 class="sub">Complete DOM Selection Reference</h3>
+  <table>
+    <tr><th>Operation</th><th>D3 Code</th><th>Notes</th></tr>
+    <tr><td>Select first p</td><td><code>d3.select("p")</code></td><td>Element selector</td></tr>
+    <tr><td>Select all p</td><td><code>d3.selectAll("p")</code></td><td>Element selector</td></tr>
+    <tr><td>Select by ID</td><td><code>d3.select("#chart")</code></td><td># prefix</td></tr>
+    <tr><td>Select by class</td><td><code>d3.selectAll(".bar")</code></td><td>. prefix</td></tr>
+    <tr><td>Append element</td><td><code>.append("p")</code></td><td>Creates new element</td></tr>
+    <tr><td>Set text</td><td><code>.text("hello")</code></td><td>Plain text only</td></tr>
+    <tr><td>Set HTML</td><td><code>.html("&lt;b&gt;hi&lt;/b&gt;")</code></td><td>Renders HTML tags</td></tr>
+    <tr><td>Apply style</td><td><code>.style("color","red")</code></td><td>CSS property, value</td></tr>
+  </table>
+
+  <div class="recall">
+    <strong>⚡ Quick Recall — DOM Selection</strong><br>
+    select() = first | selectAll() = all | # = ID | . = class<br>
+    .append() → creates | .text() → plain text | .html() → with tags | .style() → CSS<br>
+    Method chaining: each method returns the selection
+  </div>
+
+  <details>
+    <summary>Common Mistakes — DOM Selection</summary>
+    <ul class="warn" style="margin-top:8px;">
+      <li>Using <code>d3.select()</code> when you want ALL elements — returns only the FIRST</li>
+      <li>Forgetting <code>#</code> prefix for ID selectors (writing <code>"chart"</code> instead of <code>"#chart"</code>)</li>
+      <li>Forgetting <code>.</code> prefix for class selectors</li>
+      <li>Using <code>.text()</code> when you want HTML formatting — use <code>.html()</code> instead</li>
+      <li>Running D3 code before the DOM is loaded — put scripts at the end of &lt;body&gt;</li>
+    </ul>
+  </details>
+</section>
+
+<!-- ══ 6. THE LIVING CHART ══ -->
+<section id="living">
+  <span class="sec-label">Week 4 Slides — The Living Chart</span>
+  <h2 class="sec">6. The Living Chart — Interactive Web Visualizations</h2>
+
+  <div class="hl blue">
+    <strong>Core Thesis (from the slides)</strong>
+    "Static charts provide a mere snapshot. Interactive charts act as <strong>discovery engines</strong>, transforming passive audiences into active explorers of high-volume data streams."
+  </div>
+
+  <div class="grid">
+    <div class="card al">
+      <h4 class="a">Static Charts — Problem</h4>
+      <ul class="warn">
+        <li>Information overload</li>
+        <li>Fixed perspective</li>
+        <li>No user control</li>
+        <li>Passive viewing only</li>
+      </ul>
+    </div>
+    <div class="card cl">
+      <h4 class="c">Interactive Charts — Solution</h4>
+      <ul class="check">
+        <li>Filter data</li>
+        <li>Zoom into detail</li>
+        <li>Track values precisely</li>
+        <li>Update in real-time</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 class="sub">4 Core Interaction Categories (from slides)</h3>
+
+  <!-- 6.1 CONTENT SELECTION -->
+  <div class="card al" style="margin-bottom:12px;">
+    <h4 class="a">① Curating the Signal — Chart Content Selection</h4>
+    <p><strong>Primary Objective:</strong> Radically improve UX, reduce visual clutter, and optimise browser rendering performance by loading <em>only requested datasets</em>.</p>
+    <div class="grid" style="margin-top:12px;">
+      <div class="card" style="background:#f9f8f4;">
+        <strong style="font-size:.82rem;">Dropdown Menus</strong>
+        <p style="font-size:.85rem; margin-top:5px;">User picks one metric at a time. Example: Sales / Profit / Revenue / Users / Sessions</p>
+      </div>
+      <div class="card" style="background:#f9f8f4;">
+        <strong style="font-size:.82rem;">Checkboxes</strong>
+        <p style="font-size:.85rem; margin-top:5px;">Multiple datasets simultaneously. Product A ✓ · Product B □ · Product C ✓</p>
+      </div>
+      <div class="card" style="background:#f9f8f4;">
+        <strong style="font-size:.82rem;">Date Ranges</strong>
+        <p style="font-size:.85rem; margin-top:5px;">Slider-based time filtering. Example: Oct 8 → Oct 15</p>
+      </div>
+      <div class="card" style="background:#f9f8f4;">
+        <strong style="font-size:.82rem;">Interactive Legends</strong>
+        <p style="font-size:.85rem; margin-top:5px;">Click to hide/show: Dataset 1 (Hidden) 🚫 · Dataset 2 (Active) 👁</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6.2 ZOOMING -->
+  <div class="card cl" style="margin-bottom:12px;">
+    <h4 class="c">② Macro Context to Micro Detail — Zooming</h4>
+    <p>The slide's title reveals the purpose: zoom lets users go from the big picture (macro) to granular data (micro). The <strong>Reset Zoom</strong> button is described as "Crucial for Context Recovery."</p>
+    <table style="margin-top:10px;">
+      <tr><th>Type</th><th>Description</th><th>Best For</th></tr>
+      <tr><td><strong>Mouse Wheel</strong></td><td>Scroll to zoom</td><td>Speed &amp; Intuition</td></tr>
+      <tr><td><strong>Drag-to-Zoom</strong></td><td>Draw a rectangle over area</td><td>Precision for Large Datasets</td></tr>
+      <tr><td><strong>Pinch-to-Zoom</strong></td><td>Two-finger gesture</td><td>Mobile-Friendly Familiarity</td></tr>
+    </table>
+  </div>
+
+  <!-- 6.3 VALUE TRACKING -->
+  <div class="card bl" style="margin-bottom:12px;">
+    <h4 class="b">③ Eliminating Ambiguity — Value Tracking</h4>
+    <p>"Visual estimation is insufficient for critical decision-making. Value tracking translates graphical positioning into <strong>exact quantitative data at the speed of thought.</strong>"</p>
+    <div class="grid" style="margin-top:10px;">
+      <div class="card" style="background:#fff8f6;">
+        <strong style="font-size:.82rem; color:var(--b);">The Crosshair</strong>
+        <p style="font-size:.83rem; margin-top:4px;">Vertical and horizontal tracking lines locking onto precise axis coordinates.</p>
+      </div>
+      <div class="card" style="background:#fff8f6;">
+        <strong style="font-size:.82rem; color:var(--b);">The Tooltip</strong>
+        <p style="font-size:.83rem; margin-top:4px;">Translates graphical position into exact, readable quantitative data. E.g. Month: January · Sales: £15,000</p>
+      </div>
+      <div class="card" style="background:#fff8f6;">
+        <strong style="font-size:.82rem; color:var(--b);">The Highlight</strong>
+        <p style="font-size:.83rem; margin-top:4px;">Visual feedback confirming selection via <strong>increased scale and opacity</strong>.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6.4 AJAX -->
+  <div class="card dl" style="margin-bottom:12px;">
+    <h4 class="d">④ Continuous Flow — Dynamic Data with AJAX</h4>
+    <p>The AJAX cycle shown in the slides (5-step loop):</p>
+    <div class="flow" style="margin-top:10px; flex-wrap:wrap; gap:6px;">
+      <div class="fstep" style="font-size:.75rem; min-width:90px;">User Acts / Chart Idles</div>
+      <div class="farrow">→</div>
+      <div class="fstep g" style="font-size:.75rem; min-width:90px;">JavaScript Fetch API</div>
+      <div class="farrow">→</div>
+      <div class="fstep y" style="font-size:.75rem; min-width:90px;">Server Processes</div>
+      <div class="farrow">→</div>
+      <div class="fstep r" style="font-size:.75rem; min-width:90px;">JSON Payload Returns</div>
+      <div class="farrow">→</div>
+      <div class="fstep" style="font-size:.75rem; min-width:90px;">Dynamic Redraw</div>
+    </div>
+    <div class="grid" style="margin-top:10px;">
+      <div class="card" style="background:#f5f0fd;"><strong style="color:var(--d); font-size:.82rem;">Faster UX</strong><p style="font-size:.83rem; margin-top:4px;">No full page reload — only data changes.</p></div>
+      <div class="card" style="background:#f5f0fd;"><strong style="color:var(--d); font-size:.82rem;">Reduced Server Load</strong><p style="font-size:.83rem; margin-top:4px;">Transmit only the data needed.</p></div>
+      <div class="card" style="background:#f5f0fd;"><strong style="color:var(--d); font-size:.82rem;">Real-Time Interactivity</strong><p style="font-size:.83rem; margin-top:4px;">Charts update live as new data arrives.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ 7. FRICTION → SOLUTION → RESULT ══ -->
+<section id="friction">
+  <span class="sec-label">Week 4 Slides — Structuring the Experience</span>
+  <h2 class="sec">7. Friction → Solution → Result Framework</h2>
+
+  <div class="hl yellow">
+    <strong>From the Slides: "Structuring the Interactive Experience"</strong>
+    This framework maps every user pain point to a technical solution and its outcome.
+  </div>
+
+  <div class="ft">
+    <div class="ft-head ft-row">
+      <div>Friction (Problem)</div>
+      <div>Solution</div>
+      <div>Result</div>
+    </div>
+    <div class="ft-body">
+      <div class="ft-row">
+        <div>Visual Clutter &amp; Overload</div>
+        <div>Content Selection (Dropdowns / Filters)</div>
+        <div>Focus &amp; Comparative Power</div>
+      </div>
+      <div class="ft-row">
+        <div>Unreadable Data Density</div>
+        <div>Multi-gesture Zooming</div>
+        <div>Micro-level Accuracy</div>
+      </div>
+      <div class="ft-row">
+        <div>Ambiguous Visual Values</div>
+        <div>Crosshairs &amp; Tooltips</div>
+        <div>Exact Precision</div>
+      </div>
+      <div class="ft-row">
+        <div>Stale Information</div>
+        <div>AJAX &amp; JSON Fetch API</div>
+        <div>Real-time Confidence</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hl green">
+    <strong>📌 Exam Tip</strong>
+    This table is likely to appear in exams. Memorize the 4 pairs: Clutter → Content Selection · Density → Zoom · Ambiguity → Crosshairs/Tooltips · Stale data → AJAX
+  </div>
+
+  <h3 class="sub">4 Design Principles — Designing for the Explorer</h3>
+  <div class="grid">
+    <div class="card al">
+      <h4 class="a">Simplicity First</h4>
+      <p>Avoid UI bloat. Keep interactions <strong>intuitive and purposeful</strong>. Don't overwhelm users with too many controls.</p>
+    </div>
+    <div class="card cl">
+      <h4 class="c">State Feedback</h4>
+      <p>Always indicate <strong>loading states</strong> and clearly highlight selected elements. Users should know when something is happening.</p>
+    </div>
+    <div class="card bl">
+      <h4 class="b">Mobile Readiness</h4>
+      <p>Harmonise pinch-to-zoom and touch tooltips with desktop equivalents. Design for both platforms.</p>
+    </div>
+    <div class="card dl">
+      <h4 class="d">Graceful Failures</h4>
+      <p>Anticipate AJAX network delays. Handle <strong>missing JSON data elegantly</strong>. Apps must not crash on failure.</p>
+    </div>
+  </div>
+
+  <div class="recall">
+    <strong>⚡ Quick Recall — Design Principles</strong><br>
+    <strong>S</strong>implicity First · <strong>S</strong>tate Feedback · <strong>M</strong>obile Readiness · <strong>G</strong>raceful Failures<br>
+    Memory: <strong>SS MG</strong> — "Simple Systems Make Greatness"
+  </div>
+
+  <details>
+    <summary>Active Recall Questions — Living Chart &amp; Friction Framework</summary>
+    <ol class="nice" style="margin-top:8px;">
+      <li>What is the difference between a static chart and a living (interactive) chart?</li>
+      <li>Name all 4 content selection methods from the slides.</li>
+      <li>What does "Reset Zoom" achieve according to the slides?</li>
+      <li>What is the difference between a crosshair and a tooltip?</li>
+      <li>List all 5 steps of the AJAX cycle shown in the slides.</li>
+      <li>What are the 3 benefits of AJAX shown in the slides?</li>
+      <li>Complete the framework: Visual Clutter → ? → ?</li>
+      <li>What are the 4 design principles for "Designing for the Explorer"?</li>
+      <li>What does "Graceful Failures" mean in the context of AJAX?</li>
+    </ol>
+  </details>
+</section>
+
+<!-- ══ FLASHCARDS ══ -->
+<section id="flashcards">
+  <span class="sec-label">Study Tool</span>
+  <h2 class="sec">Flashcards — Click to Flip</h2>
+  <p style="margin-bottom:16px; color:var(--muted);">Tap any card to reveal the answer.</p>
+
+  <div class="fc-wrap">
+    <div class="fc" onclick="this.classList.toggle('flip')">
+      <div class="fc-inner">
+        <div class="fc-f"><div class="ql">Q</div>What does D3.js stand for?</div>
+        <div class="fc-b"><div class="al">A</div><strong>Data-Driven Documents</strong> — a JS library for dynamic, interactive, data-driven web visualizations.</div>
+      </div>
+    </div>
+    <div class="fc" onclick="this.classList.toggle('flip')">
+      <div class="fc-inner">
+        <div class="fc-f"><div class="ql">Q</div>Name the 5 features of D3.js</div>
+        <div class="fc-b"><div class="al">A</div><strong>Data Binding, Dynamic Viz, Interactive Graphics, Full Customization, Animation Support</strong><br>Trick: DD IFA</div>
+      </div>
+    </div>
+    <div class="fc" onclick="this.classList.toggle('flip')">
+      <div class="fc-inner">
+        <div class="fc-f"><div class="ql">Q</div>What is the advantage of SVG over raster images?</div>
+        <div class="fc-b"><div class="al">A</div>SVG remains <strong>sharp at any size</strong>. Raster images (PNG/JPG) pixelate when scaled.</div>
+      </div>
+    </div>
+    <div class="fc" onclick="this.classList.toggle('flip')">
+      <div class="fc-inner">
+        <div class="fc-f"><div class="ql">Q</div>3 methods to include D3.js?</div>
+        <div class="fc-b"><div class="al">A</div><strong>CDN</strong> (easiest) · <strong>Local file</strong> (offline) · <strong>NPM install</strong> (advanced/frameworks)</div>
+      </div>
+    </div>
+    <div class="fc" onclick="this.classList.toggle('flip')">
+      <div class="fc-inner">
+        <div class="fc-f"><div class="ql">Q</div>Difference: .text() vs .html()</div>
+        <div class="fc-b"><div class="al">A</div><strong>.text()</strong> = plain text only.<br><strong>.html()</strong> = renders HTML tags like &lt;b&gt;, &lt;i&gt;, etc.</div>
+      </div>
+    </div>
+    <div class="fc" onclick="this.classList.toggle('flip')">
+      <div class="fc-inner">
+        <div class="fc-f"><div class="ql">Q</div>What is Method Chaining in D3?</div>
+        <div class="fc-b"><div class="al">A</div>Each D3 method returns the selection, so you can keep calling more methods on the same line — improves readability.</div>
+      </div>
+    </div>
+    <div class="fc" onclick="this.classList.toggle('flip')">
+      <div class="fc-inner">
+        <div class="fc-f"><div class="ql">Q</div>Friction Framework: Stale Information → ?</div>
+        <div class="fc-b"><div class="al">A</div>Solution: <strong>AJAX &amp; JSON Fetch API</strong> → Result: <strong>Real-time Confidence</strong></div>
+      </div>
+    </div>
+    <div class="fc" onclick="this.classList.toggle('flip')">
+      <div class="fc-inner">
+        <div class="fc-f"><div class="ql">Q</div>What does the Highlight technique do?</div>
+        <div class="fc-b"><div class="al">A</div>Visual feedback confirming selection via <strong>increased scale and opacity</strong> of the selected data point.</div>
+      </div>
+    </div>
+    <div class="fc" onclick="this.classList.toggle('flip')">
+      <div class="fc-inner">
+        <div class="fc-f"><div class="ql">Q</div>5 steps of the AJAX cycle (from slides)?</div>
+        <div class="fc-b"><div class="al">A</div>User Acts → JS Fetch API → Server Processes → JSON Returns → Dynamic Redraw</div>
+      </div>
+    </div>
+    <div class="fc" onclick="this.classList.toggle('flip')">
+      <div class="fc-inner">
+        <div class="fc-f"><div class="ql">Q</div>What is "Graceful Failures"?</div>
+        <div class="fc-b"><div class="al">A</div>Anticipating AJAX network delays and handling missing JSON data elegantly — the app doesn't crash when a request fails.</div>
+      </div>
+    </div>
+    <div class="fc" onclick="this.classList.toggle('flip')">
+      <div class="fc-inner">
+        <div class="fc-f"><div class="ql">Q</div>Friction: Ambiguous Visual Values → Solution?</div>
+        <div class="fc-b"><div class="al">A</div><strong>Crosshairs &amp; Tooltips</strong> → Result: <strong>Exact Precision</strong></div>
+      </div>
+    </div>
+    <div class="fc" onclick="this.classList.toggle('flip')">
+      <div class="fc-inner">
+        <div class="fc-f"><div class="ql">Q</div>What does .enter() do in D3?</div>
+        <div class="fc-b"><div class="al">A</div>Returns placeholder nodes for data that has <strong>no matching DOM element yet</strong> — used to create new elements from data.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ QUIZ ══ -->
+<section id="quiz">
+  <span class="sec-label">Self-Test</span>
+  <h2 class="sec">Self-Test Quiz</h2>
+
+  <div class="qq">
+    <p>1. Which D3 method selects ALL matching elements?</p>
+    <div class="qo">
+      <label><input type="radio" name="q1" value="a"> d3.select()</label>
+      <label><input type="radio" name="q1" value="b"> d3.selectAll()</label>
+      <label><input type="radio" name="q1" value="c"> d3.find()</label>
+      <label><input type="radio" name="q1" value="d"> d3.getAll()</label>
+    </div>
+    <button class="qbtn" onclick="chk('q1','b',this)">Check</button>
+    <div class="qres" id="q1-r"></div>
+  </div>
+
+  <div class="qq">
+    <p>2. Which D3 method renders HTML tags (like &lt;b&gt;)?</p>
+    <div class="qo">
+      <label><input type="radio" name="q2" value="a"> .text()</label>
+      <label><input type="radio" name="q2" value="b"> .content()</label>
+      <label><input type="radio" name="q2" value="c"> .html()</label>
+      <label><input type="radio" name="q2" value="d"> .render()</label>
+    </div>
+    <button class="qbtn" onclick="chk('q2','c',this)">Check</button>
+    <div class="qres" id="q2-r"></div>
+  </div>
+
+  <div class="qq">
+    <p>3. In the Friction framework, what solves "Unreadable Data Density"?</p>
+    <div class="qo">
+      <label><input type="radio" name="q3" value="a"> Tooltips</label>
+      <label><input type="radio" name="q3" value="b"> AJAX</label>
+      <label><input type="radio" name="q3" value="c"> Multi-gesture Zooming</label>
+      <label><input type="radio" name="q3" value="d"> Content Selection</label>
+    </div>
+    <button class="qbtn" onclick="chk('q3','c',this)">Check</button>
+    <div class="qres" id="q3-r"></div>
+  </div>
+
+  <div class="qq">
+    <p>4. What does SVG stand for?</p>
+    <div class="qo">
+      <label><input type="radio" name="q4" value="a"> Standard Vector Graphics</label>
+      <label><input type="radio" name="q4" value="b"> Scalable Vector Graphics</label>
+      <label><input type="radio" name="q4" value="c"> Styled Visual Graphics</label>
+      <label><input type="radio" name="q4" value="d"> Scalable Visual Grid</label>
+    </div>
+    <button class="qbtn" onclick="chk('q4','b',this)">Check</button>
+    <div class="qres" id="q4-r"></div>
+  </div>
+
+  <div class="qq">
+    <p>5. Which D3 feature allows data values to automatically control colors, positions, and sizes?</p>
+    <div class="qo">
+      <label><input type="radio" name="q5" value="a"> Animation Support</label>
+      <label><input type="radio" name="q5" value="b"> Full Customization</label>
+      <label><input type="radio" name="q5" value="c"> Data Binding</label>
+      <label><input type="radio" name="q5" value="d"> Dynamic Visualization</label>
+    </div>
+    <button class="qbtn" onclick="chk('q5','c',this)">Check</button>
+    <div class="qres" id="q5-r"></div>
+  </div>
+
+  <div class="qq">
+    <p>6. What is the 4th step in the AJAX cycle (from the slides)?</p>
+    <div class="qo">
+      <label><input type="radio" name="q6" value="a"> JavaScript Fetch API</label>
+      <label><input type="radio" name="q6" value="b"> Dynamic Redraw</label>
+      <label><input type="radio" name="q6" value="c"> JSON Payload Returns</label>
+      <label><input type="radio" name="q6" value="d"> Server Processes</label>
+    </div>
+    <button class="qbtn" onclick="chk('q6','c',this)">Check</button>
+    <div class="qres" id="q6-r"></div>
+  </div>
+
+  <div class="qq">
+    <p>7. Which selector symbol is used for CSS class selection in D3?</p>
+    <div class="qo">
+      <label><input type="radio" name="q7" value="a"> #</label>
+      <label><input type="radio" name="q7" value="b"> @</label>
+      <label><input type="radio" name="q7" value="c"> *</label>
+      <label><input type="radio" name="q7" value="d"> .</label>
+    </div>
+    <button class="qbtn" onclick="chk('q7','d',this)">Check</button>
+    <div class="qres" id="q7-r"></div>
+  </div>
+
+  <div class="qq">
+    <p>8. According to the slides, which design principle means "always indicate loading states and highlight selected elements"?</p>
+    <div class="qo">
+      <label><input type="radio" name="q8" value="a"> Simplicity First</label>
+      <label><input type="radio" name="q8" value="b"> State Feedback</label>
+      <label><input type="radio" name="q8" value="c"> Mobile Readiness</label>
+      <label><input type="radio" name="q8" value="d"> Graceful Failures</label>
+    </div>
+    <button class="qbtn" onclick="chk('q8','b',this)">Check</button>
+    <div class="qres" id="q8-r"></div>
+  </div>
+
+  <div class="qq">
+    <p>9. What is the easiest method to include D3.js for beginners?</p>
+    <div class="qo">
+      <label><input type="radio" name="q9" value="a"> NPM install</label>
+      <label><input type="radio" name="q9" value="b"> Local file download</label>
+      <label><input type="radio" name="q9" value="c"> CDN link in &lt;script&gt;</label>
+      <label><input type="radio" name="q9" value="d"> Python pip install</label>
+    </div>
+    <button class="qbtn" onclick="chk('q9','c',this)">Check</button>
+    <div class="qres" id="q9-r"></div>
+  </div>
+
+  <div class="qq">
+    <p>10. The Crosshair tracking technique uses…</p>
+    <div class="qo">
+      <label><input type="radio" name="q10" value="a"> A pop-up box showing exact values</label>
+      <label><input type="radio" name="q10" value="b"> Vertical and horizontal lines locking onto axis coordinates</label>
+      <label><input type="radio" name="q10" value="c"> Increased scale and opacity on hover</label>
+      <label><input type="radio" name="q10" value="d"> Color change on selected elements</label>
+    </div>
+    <button class="qbtn" onclick="chk('q10','b',this)">Check</button>
+    <div class="qres" id="q10-r"></div>
+  </div>
+</section>
+
+<!-- ══ CHEAT SHEET ══ -->
+<section id="cheat">
+  <span class="sec-label">Final Revision</span>
+  <h2 class="sec">Complete Cheat Sheet</h2>
+  <div class="cheat">
+    <div class="cheat-grid">
+      <div>
+        <h3>D3.js Basics</h3>
+        <ul>
+          <li>D3 = Data-Driven Documents (Mike Bostock)</li>
+          <li>Binds data to DOM elements → derives appearance</li>
+          <li>Full control — NOT a fixed chart library</li>
+          <li>Technologies: HTML, CSS, SVG, DOM, JavaScript</li>
+          <li>Workflow: Load→Select→Bind→Shape→Style→Interact→Update</li>
+          <li>.data() = links array to elements</li>
+          <li>.enter() = placeholder for new data points</li>
+          <li>.append() = creates new DOM element</li>
+        </ul>
+      </div>
+      <div>
+        <h3>5 Features (DD IFA)</h3>
+        <ul>
+          <li>Data Binding → auto-control positions, colors, sizes</li>
+          <li>Dynamic Visualization → updates without page reload</li>
+          <li>Interactive Graphics → hover, tooltip, zoom, drag</li>
+          <li>Full Customization → no template limits</li>
+          <li>Animation Support → smooth transitions</li>
+        </ul>
+        <h3 style="margin-top:14px;">5 Advantages</h3>
+        <ul>
+          <li>Flexible &amp; Powerful · Browser-Based · Open Source</li>
+          <li>Web Tech Integration · Large Community</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Web Standards (5)</h3>
+        <ul>
+          <li>HTML → structure of webpage</li>
+          <li>CSS → appearance/styling (static &amp; dynamic)</li>
+          <li>SVG → vector images, sharp at any size</li>
+          <li>DOM → tree of objects, D3 manipulates it</li>
+          <li>JavaScript → D3 is a JS library</li>
+          <li>Benefits: Compatibility, Accessibility, Performance, Maintainability, Scalability</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Setup &amp; DOM Selection</h3>
+        <ul>
+          <li>CDN = easiest | Local = offline | NPM = advanced</li>
+          <li>d3.select() → FIRST element only</li>
+          <li>d3.selectAll() → ALL matching elements</li>
+          <li>Element: "p" | ID: "#chart" | Class: ".bar"</li>
+          <li>.append() → create new element</li>
+          <li>.text() → plain text | .html() → with HTML tags</li>
+          <li>.style("prop","val") → apply CSS</li>
+          <li>Method chaining → returns selection each time</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Friction → Solution → Result</h3>
+        <ul>
+          <li>Visual Clutter → Content Selection → Focus &amp; Comparison</li>
+          <li>Data Density → Multi-gesture Zoom → Micro-level Accuracy</li>
+          <li>Ambiguous Values → Crosshairs &amp; Tooltips → Exact Precision</li>
+          <li>Stale Data → AJAX &amp; JSON Fetch → Real-time Confidence</li>
+        </ul>
+        <h3 style="margin-top:14px;">4 Design Principles</h3>
+        <ul>
+          <li>Simplicity First — avoid UI bloat</li>
+          <li>State Feedback — show loading, highlight selections</li>
+          <li>Mobile Readiness — touch + pinch-to-zoom support</li>
+          <li>Graceful Failures — handle AJAX errors elegantly</li>
+        </ul>
+      </div>
+      <div>
+        <h3>AJAX Cycle (5 steps)</h3>
+        <ul>
+          <li>① User Acts / Chart Idles</li>
+          <li>② JavaScript Fetch API fires</li>
+          <li>③ Server Processes request</li>
+          <li>④ JSON Payload Returns</li>
+          <li>⑤ Dynamic Redraw of chart</li>
+          <li>Benefits: Faster UX, Reduced Server Load, Real-Time</li>
+        </ul>
+        <h3 style="margin-top:14px;">Value Tracking (3 types)</h3>
+        <ul>
+          <li>Crosshair → x/y axis lock lines</li>
+          <li>Tooltip → exact value pop-up on hover</li>
+          <li>Highlight → scale + opacity increase on selection</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<script>
+function chk(name, correct, btn) {
+  const sel = document.querySelector(`input[name="${name}"]:checked`);
+  const res = document.getElementById(`${name}-r`);
+  if (!sel) { res.textContent = 'Select an answer first.'; res.className='qres'; return; }
+  if (sel.value === correct) {
+    res.textContent = '✓ Correct!'; res.className = 'qres ok';
+  } else {
+    const txt = document.querySelector(`input[name="${name}"][value="${correct}"]`).closest('label').textContent.trim();
+    res.innerHTML = `✗ Wrong. Answer: <strong>${txt}</strong>`; res.className = 'qres no';
+  }
+}
+
+function doSearch(q) {
+  const root = document.getElementById('searchable');
+  root.querySelectorAll('mark.search-hl').forEach(m => m.outerHTML = m.innerHTML);
+  if (!q.trim()) return;
+  const term = q.trim().toLowerCase();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(node => {
+    if (['SCRIPT','STYLE','MARK'].includes(node.parentNode.tagName)) return;
+    const idx = node.nodeValue.toLowerCase().indexOf(term);
+    if (idx === -1) return;
+    const span = document.createElement('span');
+    span.append(
+      document.createTextNode(node.nodeValue.slice(0, idx)),
+      Object.assign(document.createElement('mark'), { className:'search-hl', textContent: node.nodeValue.slice(idx, idx + term.length) }),
+      document.createTextNode(node.nodeValue.slice(idx + term.length))
+    );
+    node.parentNode.replaceChild(span, node);
+    span.querySelector('mark').scrollIntoView({ behavior:'smooth', block:'center' });
+  });
+}
+</script>
+</body>
+</html>
